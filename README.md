@@ -64,6 +64,8 @@ Island/
 
 ## Από πού ξεκινάμε
 
+**[GitHub Project Board — Kanban](https://github.com/users/dimitris-123/projects/3)** — παρακολούθηση των tasks και της προόδου.
+
 **[Roadmap — 24 tasks κατά σειρά](tasks/README.md)**. Πρώτο task: [01 — Project setup](tasks/01-project-setup.md). Στη συνέχεια μοντέλο → δεδομένα → validation → προσομοίωση → αξιολόγηση → optimizers → GUI. Γράφουμε τεστ σε κάθε βήμα.
 
 Τα tasks είναι μικρά, με προαπαιτούμενα και κριτήρια ολοκλήρωσης. Η σειρά τους είναι προτεινόμενη και δεν έχουν ανατεθεί άτομα ή δεσμευτικές ώρες.
