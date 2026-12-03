@@ -61,7 +61,7 @@ Island/
     ├── scenarios/                # Δεσμευτικά αρχεία σεναρίων
     └── results/                  # Αποθηκευμένα σχέδια και αποτελέσματα
 ```
-
+Progress Board : https://github.com/users/dimitris-123/projects/3/views/1
 ## Από πού ξεκινάμε
 
 **[GitHub Project Board — Kanban](https://github.com/users/dimitris-123/projects/3)** — παρακολούθηση των tasks και της προόδου.
