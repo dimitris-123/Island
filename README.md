@@ -43,19 +43,18 @@
 ```text
 Island/
 ├── README.md
+├── pom.xml                      # Maven (δημιουργείται στο Task 01)
 ├── tasks/                       # 24 αριθμημένα tasks, σειρά και acceptance criteria
 ├── docs/                        # Αρχιτεκτονική, παραδοχές, προδιαγραφές δεδομένων
 ├── src/
 │   ├── main/
 │   │   ├── java/medialab/island/
 │   │   │   ├── model/            # Μοντέλο δεδομένων
-│   │   │   ├── io/               # JSON / CSV, persistence
-│   │   │   ├── validation/       # Κοινός validator
-│   │   │   ├── simulation/       # Μονάδες, dispatch, ωριαία αποτελέσματα
-│   │   │   ├── evaluation/       # Ετήσιο κόστος και αποδεκτότητα
+│   │   │   ├── io/               # JSON / CSV, persistence, validation
+│   │   │   ├── simulation/       # Dispatch, προσομοίωση, ετήσια αξιολόγηση
 │   │   │   ├── optimization/     # Exact / heuristic / threads
 │   │   │   └── ui/               # JavaFX views/controllers
-│   │   └── resources/            # CSS, icons, προαιρετικό FXML
+│   │   └── resources/            # CSS και icons αν χρειαστούν
 │   └── test/                     # Tests και μικρά fixtures
 └── medialab/
     ├── scenarios/                # Δεσμευτικά αρχεία σεναρίων
@@ -74,7 +73,7 @@ Progress Board : https://github.com/users/dimitris-123/projects/3/views/1
 
 ## Τεχνολογίες και παραδοτέα
 
-Java, JavaFX, μία JSON βιβλιοθήκη (επιλογή ομάδας). Προτεινόμενο Maven και package `medialab.island`· εκδόσεις/εργαλείο build θα καθοριστούν στο Task 01. Δεν έχουν προστεθεί dependencies ή κώδικας ακόμη.
+Επιλογές ομάδας: VS Code, JDK 21, JavaFX 21 (απευθείας Java), JSON-P και ελάχιστο Maven. Package `medialab.island`. Μόνο standard Java για tests. Δεν χρειάζονται FXML, Scene Builder, sockets ή επιπλέον frameworks. Δεν έχουν προστεθεί dependencies ή κώδικας ακόμη.
 
 Παράδοση: πλήρες project και αναφορά έως 3 σελίδες με αρχιτεκτονική, JSON schemas, optimizer, καταμερισμό, ελλείψεις και παραδοχές, χωρίς αποσπάσματα κώδικα. Κάθε μέλος πρέπει να κατανοεί όλο τον κώδικα.
 
