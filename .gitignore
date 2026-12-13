@@ -1,0 +1,8 @@
+/target/
+/.vscode/
+/.idea/
+/.settings/
+/.classpath
+/.project
+*.class
+*.iml

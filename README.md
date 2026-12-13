@@ -4,7 +4,10 @@
 
 **Στόχος:** Σχεδιάζουμε ένα αυτόνομο ενεργειακό σύστημα μικρού νησιού. Το πρόγραμμα βρίσκει τι συμφέρει να κατασκευαστεί (PV, WIND, BATTERY) και σε ποιες επιτρεπόμενες θέσεις, ώστε να καλύπτεται η ζήτηση όλες τις αντιπροσωπευτικές ημέρες με το μικρότερο ετήσιο κόστος, εντός επενδυτικού προϋπολογισμού. Το υφιστάμενο ντιζελοστάσιο και τα φορτία δεν αλλάζουν κατά τον σχεδιασμό.
 
-> Κατάσταση: αρχική οργάνωση και προδιαγραφές. Δεν υπάρχει ακόμη εκτελέσιμη εφαρμογή. Το repository πρέπει να είναι Private κατά την περίοδο υποβολής.
+> [!IMPORTANT]
+> **Πριν αρχίσει η περίοδος υποβολής, αλλάξτε την ορατότητα του repository σε Private.** Διατηρήστε το ιδιωτικό σε όλη την περίοδο υποβολής, σύμφωνα με την εκφώνηση (σελ. 7).
+
+Το Task 01 προσθέτει το αρχικό κενό παράθυρο JavaFX.
 
 ## Τι ζητά η εκφώνηση
 
@@ -43,7 +46,7 @@
 ```text
 Island/
 ├── README.md
-├── pom.xml                      # Maven (δημιουργείται στο Task 01)
+├── pom.xml                      # Ρύθμιση Maven
 ├── tasks/                       # 24 αριθμημένα tasks, σειρά και acceptance criteria
 ├── docs/                        # Αρχιτεκτονική, παραδοχές, προδιαγραφές δεδομένων
 ├── src/
@@ -61,6 +64,23 @@ Island/
     └── results/                  # Αποθηκευμένα σχέδια και αποτελέσματα
 ```
 
+## Εκτέλεση του Task 01
+
+Το περιβάλλον Windows χρησιμοποιεί Eclipse Temurin JDK 21.0.13.1+2, Apache Maven 3.9.11, Git 2.56.1.windows.1 και VS Code 1.149.0 με Extension Pack for Java 0.31.2.
+
+Από τη ρίζα του Island σε PowerShell, με JDK 21 και Apache Maven στο PATH, ελέγξτε ότι το Maven αναφέρει Java 21.
+
+```powershell
+mvn -version
+mvn clean compile
+mvn test
+mvn javafx:run
+```
+
+Το `mvn test` μεταγλωττίζει και εκτελεί τη `JsonReadCheck.main`. Ο έλεγχος διαβάζει ένα μικρό JSON μέσω του provider και επαληθεύει μία συμβολοσειρά και έναν ακέραιο. Σε επιτυχία εμφανίζει `JSON-P read check passed`. Το `mvn javafx:run` ανοίγει κενό παράθυρο με τίτλο **MediaLab Energy Island**. Κλείστε το παράθυρο για επιστροφή στο terminal.
+
+Το `pom.xml` ορίζει JavaFX Controls 21.0.10, Jakarta JSON Processing API 2.1.3, Eclipse Parsson 1.1.7 και JavaFX Maven plugin 0.0.8.
+
 ## Από πού ξεκινάμε
 
 **[GitHub Project Board](https://github.com/users/dimitris-123/projects/3)** — παρακολούθηση των tasks και της προόδου.
@@ -73,7 +93,7 @@ Island/
 
 ## Τεχνολογίες και παραδοτέα
 
-Επιλογές ομάδας: VS Code, JDK 21, JavaFX 21 (απευθείας Java), JSON-P και ελάχιστο Maven. Package `medialab.island`. Μόνο standard Java για tests. Δεν χρειάζονται FXML, Scene Builder, sockets ή επιπλέον frameworks. Δεν έχουν προστεθεί dependencies ή κώδικας ακόμη.
+Επιλογές ομάδας: VS Code, JDK 21, JavaFX 21 (απευθείας Java), JSON-P και ελάχιστο Maven. Package `medialab.island`. Μόνο standard Java για tests. Δεν χρειάζονται FXML, Scene Builder, sockets ή επιπλέον frameworks.
 
 Παράδοση: πλήρες project και αναφορά έως 3 σελίδες με αρχιτεκτονική, JSON schemas, optimizer, καταμερισμό, ελλείψεις και παραδοχές, χωρίς αποσπάσματα κώδικα. Κάθε μέλος πρέπει να κατανοεί όλο τον κώδικα.
 
