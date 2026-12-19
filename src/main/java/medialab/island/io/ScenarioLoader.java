@@ -117,6 +117,42 @@ public final class ScenarioLoader {
         return new Catalog(items);
     }
 
+    /** Loads the representative days listed in the supplied days directory. */
+    public static List<DayProfile> loadDays(Path daysDirectory, Island island) throws IOException {
+        Element weights = read(daysDirectory.resolve("weights.json")).field("weights");
+        weights.require(JsonValue.ValueType.OBJECT);
+        var days = new java.util.LinkedHashMap<String, Integer>();
+        long total = 0;
+        for (String filename : weights.value.asJsonObject().keySet()) {
+            Element entry = weights.field(filename);
+            try {
+                Path path = Path.of(filename);
+                if (path.getRoot() != null || path.getNameCount() != 1 || !filename.endsWith(".csv")
+                        || filename.contains("/") || filename.contains("\\")) {
+                    throw entry.error("expected a CSV filename inside days");
+                }
+            } catch (java.nio.file.InvalidPathException ex) {
+                throw entry.error("invalid CSV filename");
+            }
+            int weight = entry.integer();
+            if (weight <= 0) {
+                throw entry.error("expected a positive weight");
+            }
+            days.put(filename, weight);
+            total += weight;
+        }
+        if (total != 365) {
+            throw weights.error("expected total weight 365, found " + total);
+        }
+        List<String> categories = island.getLoads().stream().map(LoadUnit::getCategory).distinct().toList();
+        List<DayProfile> profiles = new ArrayList<>();
+        for (var entry : days.entrySet()) {
+            Path file = daysDirectory.resolve(entry.getKey());
+            profiles.add(new DayProfile(entry.getKey(), entry.getValue(), DayCsvReader.read(file, categories)));
+        }
+        return List.copyOf(profiles);
+    }
+
     private static Element read(Path file) throws IOException {
         try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8);
              var parser = Json.createParser(reader)) {
