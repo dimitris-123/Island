@@ -21,6 +21,22 @@ public final class ScenarioLoader {
     private ScenarioLoader() {
     }
 
+    /** Loads a complete scenario. No Scenario is returned if any of its input is invalid. */
+    public static Scenario load(Path directory) throws IOException {
+        Path folder = directory.toAbsolutePath().normalize();
+        Island island = loadIsland(folder.resolve("island.json"));
+        Catalog catalog = loadCatalog(folder.resolve("catalog.json"));
+        List<DayProfile> days = loadDays(folder.resolve("days"), island);
+        return new Scenario(folder.getFileName().toString(), island, catalog, days);
+    }
+
+    private static void rejectErrors(Path file, String source, List<String> errors) throws IOException {
+        if (!errors.isEmpty()) {
+            throw new IOException(String.join(System.lineSeparator(), errors.stream()
+                    .map(error -> file + error.substring(source.length())).toList()));
+        }
+    }
+
     public static Island loadIsland(Path file) throws IOException {
         Element root = read(file);
         String name = root.field("name").string();
@@ -38,7 +54,13 @@ public final class ScenarioLoader {
                     if (diesel != null) {
                         throw type.error("expected only one DIESEL unit");
                     }
-                    diesel = new DieselUnit(id, position, unit.field("pmin").number(), unit.field("pmax").number(),
+                    Element pmin = unit.field("pmin");
+                    Element pmax = unit.field("pmax");
+                    double min = pmin.number(), max = pmax.number();
+                    if (pmin.decimal().compareTo(pmax.decimal()) > 0) {
+                        throw pmin.error("pmin must be <= pmax for " + id);
+                    }
+                    diesel = new DieselUnit(id, position, min, max,
                             unit.field("fuel").number(), unit.field("co2").number(), unit.field("start").number());
                 }
                 case "LOAD" -> loads.add(new LoadUnit(id, position, unit.field("category").string(),
@@ -58,7 +80,9 @@ public final class ScenarioLoader {
             }
             sites.add(new Site(site.field("id").string(), position(site), allowed));
         }
-        return new Island(name, budget, map, diesel, loads, sites);
+        Island island = new Island(name, budget, map, diesel, loads, sites);
+        rejectErrors(file, "island.json", ScenarioValidator.checkIsland(island));
+        return island;
     }
 
     private static Position position(Element object) throws IOException {
@@ -110,11 +134,13 @@ public final class ScenarioLoader {
                 case "WIND" -> new Wind(id, size, capex, life, item.field("cutin").number(),
                         item.field("rated").number(), item.field("cutout").number());
                 case "BATTERY" -> new Battery(id, size, capex, life, item.field("pmax").number(),
-                        item.field("eff").number(), item.field("soc_min").number(), item.field("soc_max").number());
+                        item.field("eff").fraction(), item.field("soc_min").fraction(), item.field("soc_max").fraction());
                 default -> throw type.error("expected PV, WIND or BATTERY");
             });
         }
-        return new Catalog(items);
+        Catalog catalog = new Catalog(items);
+        rejectErrors(file, "catalog.json", ScenarioValidator.checkCatalog(catalog));
+        return catalog;
     }
 
     /** Loads the representative days listed in the supplied days directory. */
@@ -127,8 +153,7 @@ public final class ScenarioLoader {
             Element entry = weights.field(filename);
             try {
                 Path path = Path.of(filename);
-                if (path.getRoot() != null || path.getNameCount() != 1 || !filename.endsWith(".csv")
-                        || filename.contains("/") || filename.contains("\\")) {
+                if (path.getRoot() != null || path.getNameCount() != 1 || !ScenarioValidator.validFilename(filename)) {
                     throw entry.error("expected a CSV filename inside days");
                 }
             } catch (java.nio.file.InvalidPathException ex) {
@@ -148,8 +173,13 @@ public final class ScenarioLoader {
         List<DayProfile> profiles = new ArrayList<>();
         for (var entry : days.entrySet()) {
             Path file = daysDirectory.resolve(entry.getKey());
+            if (Files.exists(file) && !file.toRealPath().getParent().equals(daysDirectory.toRealPath())) {
+                throw new IOException(file + " $: CSV must be inside days directory");
+            }
             profiles.add(new DayProfile(entry.getKey(), entry.getValue(), DayCsvReader.read(file, categories)));
         }
+        List<String> errors = ScenarioValidator.checkDays(profiles, island);
+        rejectErrors(daysDirectory, "days", errors);
         return List.copyOf(profiles);
     }
 
@@ -216,13 +246,26 @@ public final class ScenarioLoader {
             }
         }
 
-        double number() throws IOException {
+        java.math.BigDecimal decimal() throws IOException {
             require(JsonValue.ValueType.NUMBER);
-            double result = ((JsonNumber) value).doubleValue();
-            if (!Double.isFinite(result)) {
-                throw error("number exceeds the finite double range");
+            return ((JsonNumber) value).bigDecimalValue();
+        }
+
+        double number() throws IOException {
+            var decimal = decimal();
+            double result = decimal.doubleValue();
+            // Every numeric power, cost, size, scale and fraction in the schema is non-negative.
+            if (decimal.signum() < 0 || !Double.isFinite(result) || (result == 0 && decimal.signum() != 0)) {
+                throw error("expected non-negative number within finite double range");
             }
             return result;
+        }
+
+        double fraction() throws IOException {
+            if (decimal().compareTo(java.math.BigDecimal.ONE) > 0) {
+                throw error("expected fraction <= 1");
+            }
+            return number();
         }
     }
 }

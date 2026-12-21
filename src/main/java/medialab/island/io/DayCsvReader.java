@@ -27,7 +27,7 @@ final class DayCsvReader {
         if (lines.isEmpty()) {
             throw new IOException(file + " header: missing header");
         }
-        String[] header = lines.getFirst().split(",", -1);
+        String[] header = lines.getFirst().replaceFirst("^\\uFEFF", "").split(",", -1);
         var required = new LinkedHashSet<>(List.of("hour", "solar", "wind_ms"));
         required.addAll(categories);
         Map<String, Integer> columns = new HashMap<>();
@@ -78,7 +78,7 @@ final class DayCsvReader {
         try {
             BigDecimal decimal = new BigDecimal(fields[columns.get(name)].strip());
             double value = decimal.doubleValue();
-            if (decimal.signum() < 0 || !Double.isFinite(value)) {
+            if (decimal.signum() < 0 || !Double.isFinite(value) || (value == 0 && decimal.signum() != 0)) {
                 throw new IOException(location + "." + name + ": expected finite non-negative value");
             }
             return decimal;

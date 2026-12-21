@@ -1,0 +1,2 @@
+# Preserve supplied CSV bytes (CRLF) and do not flag CR as trailing whitespace.
+medialab/scenarios/*/days/*.csv -text whitespace=cr-at-eol
