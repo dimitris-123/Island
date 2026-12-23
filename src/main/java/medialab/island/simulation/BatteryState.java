@@ -5,6 +5,7 @@ import medialab.island.model.Battery;
 /** One instance per installed battery per representative day. Energy is measured in kWh. */
 public final class BatteryState {
     private final Battery spec;
+    private final String siteId;
     private final double minimum;
     private final double maximum;
     private double stored;
@@ -13,6 +14,11 @@ public final class BatteryState {
     private double flow;
 
     public BatteryState(Battery spec) {
+        this(null, spec);
+    }
+
+    BatteryState(String siteId, Battery spec) {
+        this.siteId = siteId;
         this.spec = spec;
         minimum = spec.getSocMin() * spec.getSize();
         maximum = spec.getSocMax() * spec.getSize();
@@ -21,6 +27,17 @@ public final class BatteryState {
 
     public double stored() {
         return stored;
+    }
+
+    double available() {
+        return Math.min(spec.getPmax(), stored - minimum);
+    }
+
+    BatteryFlow apply(int hour, double remaining) {
+        double before = stored;
+        double input = remaining < 0 ? charge(hour, -remaining) : 0;
+        double output = remaining > 0 ? discharge(hour, remaining) : 0;
+        return new BatteryFlow(siteId, before, input, output, stored, spec.getSize());
     }
 
     public double charge(int hour, double requested) {
