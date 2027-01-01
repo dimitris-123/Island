@@ -8,6 +8,22 @@ import medialab.island.model.*;
 
 /** Αναζήτηση βάθους με κλάδεμα βάσει του αρχικού κόστους. */
 public final class ExhaustiveSearch {
+    private SearchJob job;
+    private BigInteger[] suffix;
+
+    static void runParallel(Scenario scenario,SearchJob job) {
+        var search=new ExhaustiveSearch(scenario);
+        search.job=job;
+        job.total(search.total);
+        int n=search.sites.size();
+        search.suffix=new BigInteger[n+1];
+        search.suffix[n]=BigInteger.ONE;
+        for (int i=n-1;i>=0;i--)
+            search.suffix[i]=search.suffix[i+1].multiply(BigInteger.valueOf(search.options.get(i).size()+1L));
+        search.visit(0,BigDecimal.ZERO);
+        job.flush(r -> {});
+    }
+
     private final Scenario scenario;
     private final List<Site> sites;
     private final List<List<CatalogItem>> options = new ArrayList<>();
@@ -43,8 +59,11 @@ public final class ExhaustiveSearch {
     }
 
     private void visit(int depth, BigDecimal investment) {
+        if (job != null) job.check();
         if (depth == sites.size()) {
-            top.record(AnnualEvaluator.evaluate(scenario, new Plan(selected)));
+            var plan = new Plan(selected);
+            if (job == null) top.record(AnnualEvaluator.evaluate(scenario, plan));
+            else job.submit(plan, r -> {});
             return;
         }
         String id = sites.get(depth).getId();
@@ -52,6 +71,7 @@ public final class ExhaustiveSearch {
         for (CatalogItem item : options.get(depth)) {
             var next = investment.add(BigDecimal.valueOf(item.getCapex()));
             if (next.compareTo(budget) > 0) {
+                if (job != null) job.skip(suffix[depth + 1]);
                 branches = branches.add(BigInteger.ONE);
                 continue; // Καμία συνέχεια δεν μπορεί να μειώσει το κόστος αγοράς.
             }

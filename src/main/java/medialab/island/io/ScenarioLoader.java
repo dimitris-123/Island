@@ -183,7 +183,7 @@ public final class ScenarioLoader {
         return List.copyOf(profiles);
     }
 
-    private static Element read(Path file) throws IOException {
+    static Element read(Path file) throws IOException {
         try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8);
              var parser = Json.createParser(reader)) {
             if (!parser.hasNext() || parser.next() != JsonParser.Event.START_OBJECT) {
@@ -202,7 +202,7 @@ public final class ScenarioLoader {
     }
 
     /** Keeps the source location with each value as the schema is traversed. */
-    private record Element(Path file, String path, JsonValue value) {
+    record Element(Path file, String path, JsonValue value) {
         IOException error(String problem) {
             return new IOException(file + " " + path + ": " + problem);
         }

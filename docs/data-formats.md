@@ -15,14 +15,16 @@ medialab/scenarios/<scenarioId>/
 - catalog.json: items με id,type,size,capex,life. WIND επιπλέον cutin,rated,cutout. BATTERY επιπλέον pmax,eff,soc_min,soc_max. Ελέγχονται όλοι οι τύποι/περιορισμοί του οδηγού (§4), χωρίς αλλαγή των ονομάτων.
 - days/weights.json: {"weights":{"example.csv":365}} ως παράδειγμα μορφής, όχι επίσημα βάρη. Θετικοί ακέραιοι, άθροισμα 365. CSV με header hour,solar,wind_ms και όλες τις χρησιμοποιούμενες κατηγορίες· ακριβώς 24 διαδοχικές ώρες 0–23. Επιπλέον στήλες/μη αναφερόμενα CSV αγνοούνται. solar 0–1, wind/προφίλ μη αρνητικά.
 
-## Δικά μας schemas (πρόταση, προς οριστικοποίηση στο Task 17)
+## Αποθήκευση σχεδίων και αποτελεσμάτων
 
-Σχέδιο στο medialab/results/<planId>.json. Παράδειγμα:
+Τα αρχεία βρίσκονται στο `medialab/results/`. Κάθε αρχείο έχει `schemaVersion` 1 και `scenarioId` ίσο με το όνομα του φακέλου σεναρίου.
+
+Ένα αρχείο `<name>.plan.json` αποθηκεύει την ανάθεση ανά θέση. Οι θέσεις που απουσιάζουν είναι κενές.
+
 ```json
-{"schemaVersion":1,"scenarioId":"a","name":"example","assignments":{"s1":"w150","s3":"pv100"}}
+{"schemaVersion":1,"kind":"plan","scenarioId":"a","name":"example","assignments":{"s3":"pv100"}}
 ```
-Η απουσία site από assignments σημαίνει κενή θέση. IDs αντί αντιγραφής καταλόγου. Έλεγχος ύπαρξης, συμβατότητας, διπλών κλειδιών και budget κατά τη φόρτωση/αξιολόγηση. Υπερβάσεις budget επισημαίνονται ως μη αποδεκτές· δεν εμφανίζονται στο top-10. Αν το σενάριο έχει αλλάξει, επαναξιολόγηση και σαφές μήνυμα για ασύμβατα IDs.
 
-Αποτέλεσμα στο medialab/results/<runId>.json: schemaVersion, scenarioId, method, threads, status (COMPLETED/CANCELLED), evaluatedCount, bestCostHistory (evaluatedCount, annualCost), plans (έως 10 με assignments, capex, annualCost, emissionsKg, renewableShare, unservedKWh, curtailedKWh). Οι αποθηκευμένοι δείκτες δεν υποκαθιστούν νέο υπολογισμό σε αλλαγμένο σενάριο. CSV export: μία γραμμή ανά σχέδιο και σαφείς επικεφαλίδες/μονάδες.
+Ένα αρχείο `<name>.results.json` έχει `kind` ίσο με `results`. Περιλαμβάνει τη μέθοδο (`EXHAUSTIVE` ή `HEURISTIC`), τα `threads`, το `status` (`COMPLETED` ή `CANCELLED`), το `evaluatedCount` και το `bestCostHistory` με ζεύγη `evaluatedCount` και `annualCost`. Η λίστα `plans` περιέχει έως δέκα διαφορετικά αποδεκτά σχέδια κατά αύξον ετήσιο κόστος. Κάθε γραμμή περιλαμβάνει κατάταξη, αναθέσεις, οικονομικούς και ενεργειακούς δείκτες. Το `renewableShare` είναι κλάσμα ή `null` για μηδενική ζήτηση.
 
-Η εκφώνηση δεν ορίζει το schema των σχεδίων/αποτελεσμάτων· οι παραπάνω επιλογές είναι προτάσεις, όχι κανόνες αξιολόγησης. Να τεκμηριωθούν στην αναφορά.
+Η φόρτωση ελέγχει τα IDs και τη συμβατότητα με το τρέχον σενάριο. Για αποθηκευμένες κατατάξεις επαναξιολογεί τις αναθέσεις και απορρίπτει παρωχημένους δείκτες. Το CSV έχει μία γραμμή ανά σχέδιο, στήλες δεικτών με μονάδες και μία στήλη ανά θέση. Η εγγραφή του `island.json` γίνεται με ρητή κλήση αποθήκευσης και επικύρωση του νέου νησιού με τα υπάρχοντα δεδομένα πριν αντικατασταθεί το αρχείο.

@@ -11,6 +11,17 @@ public final class HeuristicSearch {
     /** Προεπιλεγμένο όριο προσομοιώσεων της ευρετικής. */
     public static final int DEFAULT_LIMIT = 5000;
 
+    private SearchJob job;
+    static boolean runParallel(Scenario scenario, SearchJob job) {
+        var search=new HeuristicSearch(scenario,DEFAULT_LIMIT);
+        search.job=job;
+        return search.run().limitReached();
+    }
+
+    private void flush() {
+        if (job!=null) job.flush(this::accept);
+    }
+
     private final Scenario scenario;
     private final List<Site> sites;
     private final List<List<String>> options = new ArrayList<>();
@@ -61,11 +72,14 @@ public final class HeuristicSearch {
 
     private SearchResult run() {
         consider(Map.of());
+        flush();
         while (!stopped) {
             AnnualResult current = candidate;
             explore(current, false);
+            flush();
             if (!stopped && candidate == current) {
                 explore(current, true);
+                flush();
             }
             if (candidate == current) break;
         }
@@ -107,6 +121,7 @@ public final class HeuristicSearch {
     }
 
     private void consider(Map<String,String> trial) {
+        if (job != null) job.check();
         if (seen.contains(trial)) return;
         BigDecimal sum = BigDecimal.ZERO;
         for (String id : trial.values()) sum = sum.add(prices.get(id));
@@ -117,8 +132,12 @@ public final class HeuristicSearch {
         }
         Plan plan = new Plan(trial);
         seen.add(plan.assignments());
-        AnnualResult r = AnnualEvaluator.evaluate(scenario, plan);
-        top.record(r);
+        if (job == null) accept(AnnualEvaluator.evaluate(scenario, plan));
+        else job.submit(plan, this::accept);
+    }
+
+    private void accept(AnnualResult r) {
+        if (job == null) top.record(r);
         if (candidate == null || better(r, candidate)) candidate = r;
     }
 
