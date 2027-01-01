@@ -62,6 +62,7 @@ public final class StorageShellCheck {
         Files.writeString(json, original.replace("\"pv100\"", "\"pv100\", \"" + site.getId() + "\": \"pv100\""));
         rejects(() -> store.loadPlan("solar",a));
         Files.writeString(json,original);
+        verifyEditor(scenarios,store,a);
         if (!System.getProperty("os.name").startsWith("Linux") || System.getenv("DISPLAY") != null) {
             Platform.startup(() -> {});
             try {
@@ -72,6 +73,18 @@ public final class StorageShellCheck {
                     shell.layout();
                     var summary = (Label)scene.lookup("#summary");
                     check(summary.getText().contains(a.island().getName()), "Initial island summary");
+                    @SuppressWarnings("unchecked")
+                    var terrain = (ComboBox<Terrain>)scene.lookup("#terrain");
+                    Terrain initial = terrain.getValue();
+                    terrain.setValue(initial == Terrain.SEA ? Terrain.LAND : Terrain.SEA);
+                    terrain.fireEvent(new javafx.event.ActionEvent());
+                    check(summary.getText().contains("Μη αποθηκευμένο νησί"), "Terrain edit updates summary");
+                    // Reopen a fresh shell before exercising scenario switching.
+                    shell = new MainApp().content(root);
+                    scene = new Scene(shell,960,680);
+                    shell.applyCss();
+                    shell.layout();
+                    summary = (Label)scene.lookup("#summary");
                     @SuppressWarnings("unchecked")
                     var picker = (ComboBox<String>) scene.lookup("#scenario");
                     @SuppressWarnings("unchecked")
@@ -92,5 +105,44 @@ public final class StorageShellCheck {
             } finally { Platform.exit(); }
         }
         System.out.println("Storage and shell checks passed");
+    }
+
+    private static void verifyEditor(ScenarioStore scenarios, ResultStore results, Scenario template) throws Exception {
+        var copy = scenarios.createFromTemplate("editor-copy",template.id());
+        rejects(() -> scenarios.createFromTemplate("editor-copy",template.id()));
+        var session = new EditorSession(copy);
+        var diesel = session.island().getDiesel();
+        Position p = diesel.getPosition();
+        Terrain original = session.island().getTerrain(p.x(),p.y());
+        session.terrain(p,Terrain.SEA);
+        check(session.islandDirty() && !session.problems().isEmpty(), "Terrain conflict");
+        rejects(() -> scenarios.saveIsland(copy.id(),session.island()));
+        check(scenarios.load(copy.id()).island().getTerrain(p.x(),p.y()) == original, "Invalid draft on disk");
+        session.terrain(p,original);
+        check(session.problems().isEmpty(), "Corrected terrain");
+        session.remove(diesel);
+        check(!session.problems().isEmpty(), "Missing diesel");
+        session.put(null,diesel,null);
+        var site = session.island().getSites().stream().filter(s -> s.getAllowed().contains("PV")).findFirst().orElseThrow();
+        try {
+            session.put(site,new Site(site.getId(),p,site.getAllowed()),null);
+            throw new AssertionError("Overlapping move accepted");
+        } catch (IllegalArgumentException ex) { check(ex.getMessage().contains("occupied cell"), "Collision feedback"); }
+        session.assign(site,"pv100");
+        check(session.planDirty(), "Plan dirty");
+        var renamed = new Site("edited-site",site.getPosition(),List.of("PV"));
+        session.put(site,renamed,"pv100");
+        session.settings("Edited island",100000);
+        scenarios.saveIsland(copy.id(),session.island());
+        session.islandSaved();
+        results.savePlan("edited",session.scenario(),session.plan());
+        session.planSaved();
+        check(!session.islandDirty() && !session.planDirty(),"Separate save points");
+        var reopened = new EditorSession(scenarios.load(copy.id()));
+        reopened.loadPlan(results.loadPlan("edited",reopened.scenario()));
+        check(reopened.island().getBudget() == 100000 && reopened.plan().assignments().equals(Map.of("edited-site","pv100")), "Reopen edits");
+        reopened.remove(reopened.at(renamed.getPosition()));
+        check(reopened.plan().assignments().isEmpty() && reopened.planDirty(), "Deleting site clears installation");
+        check(scenarios.load(template.id()).island().getName().equals(template.island().getName()), "Template preserved");
     }
 }

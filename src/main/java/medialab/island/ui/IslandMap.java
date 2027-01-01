@@ -20,6 +20,7 @@ final class IslandMap extends Region {
     private final Tooltip tip=new Tooltip();
     private Scenario scenario;
     private Plan plan;
+    private List<String> problems = List.of();
     private final Map<Position, String> occupants = new HashMap<>();
     private double size,left,top;
     private int sx,sy;
@@ -49,11 +50,13 @@ final class IslandMap extends Region {
         return scenario!=null && x>=0 && y>=0 && x<scenario.island().getWidth() && y<scenario.island().getHeight();
     }
 
-    void display(Scenario current, Plan selectedPlan) {
+    void display(Scenario current, Plan selectedPlan, List<String> errors) {
+        problems = errors;
         scenario=current; plan=selectedPlan; sx=0; sy=0;
         occupants.clear();
         var island = current.island();
-        occupants.put(island.getDiesel().getPosition(), "Diesel · " + island.getDiesel().getId());
+        if (island.getDiesel() != null)
+            occupants.put(island.getDiesel().getPosition(), "Diesel · " + island.getDiesel().getId());
         for (var load : island.getLoads()) occupants.put(load.getPosition(), "Φορτίο · " + load.getId());
         for (var site : island.getSites()) occupants.put(site.getPosition(), "Θέση " + site.getId() + " · " + plan.assignments().getOrDefault(site.getId(), "κενή"));
         paint();
@@ -101,7 +104,7 @@ final class IslandMap extends Region {
             g.restore();
         }
         var diesel = island.getDiesel();
-        marker(g, diesel.getId(), diesel.getPosition(), "DIESEL");
+        if (diesel != null) marker(g, diesel.getId(), diesel.getPosition(), "DIESEL");
         for (var load : island.getLoads()) marker(g, load.getId(), load.getPosition(), "LOAD");
         for (var site : island.getSites()) marker(g, site.getId(), site.getPosition(), "SITE");
         if (inside(sx,sy)) {
@@ -134,6 +137,9 @@ final class IslandMap extends Region {
         }
         g.setFill(c(type.equals("SITE") && item==null?"#00635C":"#FFFFFF"));
         g.setFont(Font.font("System",FontWeight.BOLD,9)); g.fillText(id,16,22,21);
+        if (problems.stream().anyMatch(error -> error.contains("[" + id + "]"))) {
+            g.setStroke(c("#C31C37")); g.setLineWidth(3); g.strokeRect(2,2,28,28);
+        }
         g.restore();
     }
 }

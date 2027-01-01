@@ -51,6 +51,30 @@ public final class ScenarioStore {
      */
     public Scenario load(String id) throws IOException { return ScenarioLoader.load(folder(id)); }
 
+    /** Creates a complete scenario from a validated, saved template. */
+    public Scenario createFromTemplate(String id, String templateId) throws IOException {
+        var template = load(templateId);
+        Path target = folder(id);
+        if (Files.exists(target)) throw new FileAlreadyExistsException(target.toString());
+        Path source = folder(templateId);
+        Path draft = Files.createTempDirectory(root.getParent(), ".new-island-");
+        try {
+            Files.copy(source.resolve("island.json"), draft.resolve("island.json"));
+            Files.copy(source.resolve("catalog.json"), draft.resolve("catalog.json"));
+            Path days = Files.createDirectory(draft.resolve("days"));
+            Files.copy(source.resolve("days/weights.json"), days.resolve("weights.json"));
+            for (var day : template.days())
+                Files.copy(source.resolve("days").resolve(day.filename()), days.resolve(day.filename()));
+            Scenario checked = ScenarioLoader.load(draft);
+            Files.move(draft, target);
+            return new Scenario(id, checked.island(), checked.catalog(), checked.days());
+        } finally {
+            if (Files.exists(draft)) try (var paths = Files.walk(draft)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+    }
+
     /**
      * Ελέγχει τις αλλαγές του editor με τον υπάρχοντα κατάλογο και τις ημέρες.
      * @param id κωδικός φακέλου σεναρίου
@@ -59,6 +83,8 @@ public final class ScenarioStore {
      * @throws IOException αν αποτύχει η πρόσβαση ή ο έλεγχος του αρχείου
      */
     public Scenario saveIsland(String id, Island edited) throws IOException {
+        var errors = ScenarioValidator.checkIsland(edited);
+        if (!errors.isEmpty()) throw new IOException(String.join("\n",errors));
         Path dir = folder(id);
         Path tmp = Files.createTempFile(dir,".island-",".tmp");
         try {
