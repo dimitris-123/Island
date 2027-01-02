@@ -18,6 +18,8 @@ final class IslandMap extends Region {
     static final String SYMBOLS="~.^H";
     private final Canvas canvas=new Canvas();
     private final Tooltip tip=new Tooltip();
+    private medialab.island.simulation.HourResult hour;
+    void flow(medialab.island.simulation.HourResult value) { hour=value; paint(); }
     private Scenario scenario;
     private Plan plan;
     private List<String> problems = List.of();
@@ -103,6 +105,7 @@ final class IslandMap extends Region {
             }
             g.restore();
         }
+        if (hour != null) drawFlows(g,island);
         var diesel = island.getDiesel();
         if (diesel != null) marker(g, diesel.getId(), diesel.getPosition(), "DIESEL");
         for (var load : island.getLoads()) marker(g, load.getId(), load.getPosition(), "LOAD");
@@ -111,6 +114,33 @@ final class IslandMap extends Region {
             g.setLineWidth(2.5); g.setStroke(c("#102F49"));
             g.strokeRect(left+sx*size-1,top+sy*size-1,size+2,size+2);
         }
+    }
+
+    // Το κοινό σημείο αντιπροσωπεύει τον ζυγό του νησιού και όχι φυσικές γραμμές δικτύου.
+    private void drawFlows(GraphicsContext g,Island island) {
+        double cx=left+size*island.getWidth()/2,cy=top+size*island.getHeight()/2;
+        for (var load : island.getLoads())
+            if (hour.loadById().get(load.getId()) > 0) arrow(g,load.getPosition(),cx,cy,false,"#943B19");
+        if (hour.diesel() > 0) arrow(g,island.getDiesel().getPosition(),cx,cy,true,"#37465E");
+        for (var site:island.getSites()) {
+            if (hour.productionBySite().getOrDefault(site.getId(),0.0)>0) arrow(g,site.getPosition(),cx,cy,true,"#00796B");
+            for (var b:hour.batteries()) if (b.siteId().equals(site.getId()) && (b.charge()>0||b.discharge()>0))
+                arrow(g,site.getPosition(),cx,cy,b.discharge()>0,"#7349AC");
+        }
+        g.setFill(Color.WHITE); g.fillOval(cx-6,cy-6,12,12);
+        g.setFill(c(hour.unmet()>0?"#D42A3A":"#113747")); g.fillOval(cx-4,cy-4,8,8);
+    }
+
+    private void arrow(GraphicsContext g,Position position,double cx,double cy,boolean supply,String color) {
+        double px=left+(position.x()+.5)*size,py=top+(position.y()+.5)*size;
+        double dx=cx-px,dy=cy-py,length=Math.hypot(dx,dy);
+        if (length<1) return;
+        g.setStroke(Color.WHITE); g.setLineWidth(4); g.strokeLine(px,py,cx,cy);
+        g.setStroke(c(color)); g.setLineWidth(2.4); g.strokeLine(px,py,cx,cy);
+        g.save(); g.translate(px+.62*dx,py+.62*dy);
+        g.rotate(Math.toDegrees(Math.atan2(dy,dx))+(supply?0:180));
+        g.setFill(c(color)); g.fillPolygon(new double[]{-5,6,-5},new double[]{-5,0,5},3);
+        g.restore();
     }
 
     private void marker(GraphicsContext g, String id, Position position, String type) {

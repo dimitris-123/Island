@@ -98,10 +98,12 @@ public final class StorageShellCheck {
                     var diesel = b.island().getDiesel();
                     p = diesel.getPosition();
                     check(map.description(p.x(),p.y()).contains(diesel.getId()), "Diesel coordinates");
+                    PlaybackSearchCheck.playback((TabPane)scene.lookup(".tab-pane"), b);
                     return null;
                 });
                 Platform.runLater(test);
                 test.get(30,TimeUnit.SECONDS);
+                PlaybackSearchCheck.search(b);
             } finally { Platform.exit(); }
         }
         System.out.println("Storage and shell checks passed");

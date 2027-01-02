@@ -15,6 +15,13 @@ import java.nio.file.Path;
 import java.util.*;
 
 public class MainApp extends Application {
+    private final Tab simulationTab = new Tab("Προσομοίωση");
+    private final TabPane tabs = new TabPane();
+    private final Tab optimizationTab = new Tab("Βελτιστοποίηση");
+    private SimulationPane simulation;
+    private OptimizationPane optimization;
+    private Scenario activeScenario;
+    private Plan activePlan;
     private EditorSession session;
     private ScenarioStore scenarios;
     private ResultStore results;
@@ -84,10 +91,16 @@ public class MainApp extends Application {
         scroll.setFitToWidth(true); scroll.setPrefWidth(245);
         tools.setPadding(new Insets(10));
         var editor = new BorderPane(map,null,scroll,null,null);
-        var tabs = new TabPane(new Tab("Χάρτης και επεξεργασία",editor));
-        for (String title : List.of("Προσομοίωση","Βελτιστοποίηση","Αποτελέσματα")) {
-            var tab = new Tab(title); tab.setDisable(true); tabs.getTabs().add(tab);
-        }
+        tabs.getTabs().add(new Tab("Χάρτης και επεξεργασία",editor));
+        var resultsTab = new Tab("Αποτελέσματα");
+        resultsTab.setDisable(true);
+        simulationTab.setDisable(true);
+        optimizationTab.setDisable(true);
+        tabs.getTabs().addAll(simulationTab,optimizationTab,resultsTab);
+        tabs.getSelectionModel().selectedItemProperty().addListener((o,old,next) -> {
+            if (old == simulationTab && simulation != null) simulation.stop();
+            showWorkspace();
+        });
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         summary.setWrapText(true); details.setWrapText(true); errors.setWrapText(true);
         errors.setStyle("-fx-text-fill: #a51d35");
@@ -188,8 +201,47 @@ public class MainApp extends Application {
                     result.investment(),result.annualCost(),share.isPresent() ? String.format("%.1f%%",100*share.getAsDouble()) : "—",
                     result.acceptable() ? "Αποδεκτό" : "Μη αποδεκτό") + dirty);
         } else summary.setText(heading + "   |   Άκυρο προσχέδιο" + dirty);
+        updateWorkspaces(issues.isEmpty());
         map.display(session.scenario(),session.plan(),issues);
         selectCell();
+    }
+
+    private void updateWorkspaces(boolean valid) {
+        Scenario next = valid ? session.scenario() : null;
+        Plan plan = valid ? session.plan() : null;
+        if (next != activeScenario || !Objects.equals(plan,activePlan)) {
+            if (simulation != null) simulation.stop();
+            simulation = null;
+            simulationTab.setContent(null);
+        }
+        if (next != activeScenario) {
+            if (optimization != null) optimization.close();
+            optimization = null;
+            optimizationTab.setContent(null);
+        }
+        activeScenario = next;
+        activePlan = plan;
+        simulationTab.setDisable(!valid);
+        optimizationTab.setDisable(!valid);
+        showWorkspace();
+    }
+
+    private void showWorkspace() {
+        if (activeScenario == null) return;
+        Tab selected = tabs.getSelectionModel().getSelectedItem();
+        if (selected == simulationTab && simulation == null) {
+            simulation = new SimulationPane(activeScenario,activePlan);
+            simulationTab.setContent(simulation);
+        }
+        if (selected == optimizationTab && optimization == null) {
+            optimization = new OptimizationPane(activeScenario);
+            optimizationTab.setContent(optimization);
+        }
+    }
+
+    @Override public void stop() {
+        if (simulation != null) simulation.stop();
+        if (optimization != null) optimization.close();
     }
 
     private void selectCell() {
